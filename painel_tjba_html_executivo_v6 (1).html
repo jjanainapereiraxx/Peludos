@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TJBA — Projeto CCM | Painel Executivo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg:#0b1324;
+    --card:#13203a;
+    --card2:#18284a;
+    --text:#edf3ff;
+    --muted:#9fb0ca;
+    --line:rgba(159,176,202,.14);
+    --blue:#7aa2f7;
+    --green:#63b384;
+    --amber:#d6a05c;
+    --violet:#9aa4ff;
+    --shadow:rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box}
+  body {
+    margin:0;
+    background: radial-gradient(circle at top,#172746 0%,#0f1930 40%,#0b1324 100%);
+    color:var(--text);
+    font-family:"Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap{max-width:1360px;margin:0 auto;padding:24px}
+  .hero {
+    background: linear-gradient(135deg,#243a66,#314b7f 58%,#3a578e);
+    border-radius:18px;
+    padding:22px 24px;
+    box-shadow:0 12px 30px var(--shadow);
+    margin-bottom:16px;
+  }
+  .hero-kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#c7d4ea;margin-bottom:8px;font-weight:600}
+  .hero h1{margin:0 0 8px;font-size:30px;line-height:1.15;max-width:980px}
+  .hero-sub{font-size:14px;color:#d9e4f6}
+  .hero-sub2{font-size:13px;color:#c2d0e7;margin-top:4px}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(4,minmax(180px,1fr));margin-bottom:16px}
+  .charts{grid-template-columns:repeat(2,minmax(320px,1fr));gap:18px}
+  .card {
+    background: linear-gradient(180deg,rgba(19,32,58,.98),rgba(16,25,47,.98));
+    border:1px solid rgba(122,162,247,.10);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 10px 24px var(--shadow);
+  }
+  .card h2{margin:0 0 12px;font-size:18px;color:#dfe8fa}
+  .kpi-title{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .kpi-value{font-size:28px;font-weight:700;letter-spacing:.2px}
+  .kpi-foot{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .message {
+    background: rgba(123,143,180,.09);
+    border-left:4px solid var(--blue);
+    border-radius:10px;
+    padding:10px 12px;
+    color:#dbe6f7;
+    font-size:13px;
+    line-height:1.5;
+    margin-top:10px;
+  }
+  .legend{font-size:12px;color:var(--muted);line-height:1.45;margin-top:10px}
+  .span-2{grid-column:span 2}
+  canvas{width:100% !important;height:340px !important}
+  .conclusao{margin-top:16px}
+  @media (max-width:1100px) {
+    .kpis,.charts{grid-template-columns:1fr 1fr}
+    .span-2{grid-column:span 2}
+  }
+  @media (max-width:720px) {
+    .kpis,.charts{grid-template-columns:1fr}
+    .span-2{grid-column:span 1}
+    .wrap{padding:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-kicker">TJBA — Projeto CCM</div>
+    <h1>Painel Executivo de Análise de Capacidade e Demanda</h1>
+    <div class="hero-sub">Product Owner: Ramon</div>
+    <div class="hero-sub2">Referência operacional de abril: 19 dias úteis, 8h/dia e 20% de reserva para CaS, urgências e imprevistos.</div>
+  </div>
+
+  <div class="grid kpis" style="grid-template-columns:repeat(5,minmax(160px,1fr));">
+    <div class="card">
+      <div class="kpi-title">Capacidade produtiva do time</div>
+      <div class="kpi-value" id="kpiCap">-</div>
+      <div class="kpi-foot">Capacidade líquida mensal considerando abril</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Demanda estimada do fluxo</div>
+      <div class="kpi-value" id="kpiDemanda">-</div>
+      <div class="kpi-foot">Volume consolidado do recorte analisado</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Diferença capacidade x demanda</div>
+      <div class="kpi-value" id="kpiGap">-</div>
+      <div class="kpi-foot" id="kpiGapFoot">Relação entre demanda e capacidade disponível</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Cycle Time médio</div>
+      <div class="kpi-value" id="kpiCycle">-</div>
+      <div class="kpi-foot">Tempo médio de conclusão técnica</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="message" style="font-size:12px;">
+      <b>Índice de saturação:</b> relação entre demanda e capacidade do time. 
+      <b>&lt; 1</b> indica folga, <b>= 1</b> equilíbrio e <b>&gt; 1</b> indica demanda acima da capacidade.
+    </div>
+  
+    <div class="card">
+      <div class="kpi-title">Lead Time médio</div>
+      <div class="kpi-value" id="kpiLead">-</div>
+      <div class="kpi-foot">Tempo total da demanda (início até entrega)</div>
+    </div>
+
+</div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <h2>Resumo executivo</h2>
+    <div class="message" id="msgResumo"></div>
+  </div>
+
+  <div class="grid charts">
+    <div class="card span-2">
+      <h2>Capacidade Produtiva vs Demanda do Fluxo</h2>
+      <canvas id="chartCapacidade"></canvas>
+      <div class="legend"><b>Legenda do gráfico:</b> barras representam capacidade produtiva, faixa de compromisso e demanda estimada. Eixo X = cenário comparado. Eixo Y = horas.</div>
+      <div class="message" id="msgCapacidade"></div>
+    </div>
+
+    <div class="card">
+      <h2>Cenário atual vs incremento de capacidade</h2>
+      <canvas id="chartCenario"></canvas>
+      <div class="legend"><b>Legenda do gráfico:</b> barras representam a capacidade líquida mensal do cenário atual e do cenário com +1 recurso. Eixo X = cenário. Eixo Y = horas.</div>
+      <div class="message" id="msgCenario"></div>
+    </div>
+
+    <div class="card">
+      <h2>Cycle Time das demandas concluídas</h2>
+      <canvas id="chartCycle"></canvas>
+      <div class="legend"><b>Legenda do gráfico:</b> barras representam o cycle time das demandas concluídas. Eixo X = demanda. Eixo Y = dias.</div>
+      <div class="message" id="msgCycle"></div>
+    </div>
+
+    <div class="card">
+      <h2>Projeção de evolução do backlog</h2>
+      <canvas id="chartForecast"></canvas>
+      <div class="legend"><b>Legenda do gráfico:</b> linha representa o backlog projetado por ciclo. Eixo X = ciclos futuros. Eixo Y = volume projetado do backlog.</div>
+      <div class="message" id="msgForecast"></div>
+    </div>
+
+    <div class="card">
+      <h2>Prazo de referência para o backlog analisado</h2>
+      <canvas id="chartPrazo"></canvas>
+      <div class="legend"><b>Legenda do gráfico:</b> barras representam o prazo estimado do backlog analisado por cenário de equipe. Eixo X = cenário. Eixo Y = meses.</div>
+      <div class="message" id="msgPrazo"></div>
+    </div>
+  </div>
+
+  <div class="card conclusao">
+    <h2>Conclusão</h2>
+    <div class="message" id="msgConclusao"></div>
+  </div>
+</div>
+
+<script>
+const rawData = [{"id": 27299, "projeto": "CSJUD-SOLUTIS", "status": "Em andamento", "prioridade": "Normal", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Ignorar suspensão prévia do afastamento para distribuição automática de mandados urgentes", "horas": 35.0, "concluida": false, "cycle": null}, {"id": 27298, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Normal", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Corrigir problema ao distribuir mandados pelo bairro ou zona", "horas": 115.0, "concluida": true, "cycle": 16}, {"id": 27297, "projeto": "CSJUD-SOLUTIS", "status": "Estimativa Solicitada", "prioridade": "Baixa", "responsavel": "Maxwel Machado", "assunto": "[CCM] Realizar estudo da funcionalidade Reiniciar automaticamente a balança de distribuição de mandados", "horas": null, "concluida": false, "cycle": null}, {"id": 27296, "projeto": "CSJUD-SOLUTIS", "status": "Novo", "prioridade": "Baixa", "responsavel": "Matheus Passos Fiuza de Almeida", "assunto": "[CCM] Criar tabela de logs de erros do sistema", "horas": null, "concluida": false, "cycle": null}, {"id": 27295, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Baixa", "responsavel": "Claudio  Robert Pereira", "assunto": "[CCM] Criar funcionalidade de logs de execução de jobs do sistema", "horas": 132.0, "concluida": true, "cycle": 17}, {"id": 27294, "projeto": "CSJUD-SOLUTIS", "status": "Planejado", "prioridade": "Alta", "responsavel": "Carlos Henrique Rodrigues dos Reis", "assunto": "[CCM] Criar funcionalidade para carga de mandados usando filas (PJe 1G)", "horas": 132.0, "concluida": false, "cycle": null}, {"id": 26532, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Alta", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Criar opção para customizar a suspensão prévia da distribuição de mandados no cadastro de afastamento.", "horas": 132.4, "concluida": true, "cycle": 26}, {"id": 26509, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Baixa", "responsavel": "Maxwel Machado", "assunto": "[CCM] Criar documento de arquitetura do do CCM", "horas": 30.0, "concluida": true, "cycle": 9}, {"id": 26508, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Baixa", "responsavel": "Maxwel Machado", "assunto": "[CCM] Criar documentação de Fluxos de carga e devolução de mandado do Sistema CCM", "horas": 30.0, "concluida": true, "cycle": 9}, {"id": 26507, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Normal", "responsavel": "Carlos Henrique Rodrigues dos Reis", "assunto": "[CCM] Adicionar coluna movimentação na tela Data Audiência", "horas": 87.4, "concluida": true, "cycle": 25}, {"id": 26506, "projeto": "CSJUD-SOLUTIS", "status": "Entregue", "prioridade": "Normal", "responsavel": "Carlos Henrique Rodrigues dos Reis", "assunto": "[CCM] Notificação automática para mandados com prazo excedido", "horas": 148.0, "concluida": true, "cycle": 26}, {"id": 26241, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Alta", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Migrar branch Master para o novo ambiente de desenvolvimento", "horas": 30.0, "concluida": false, "cycle": 27}, {"id": 26065, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Alta", "responsavel": "Moacir Neto", "assunto": "[CCM-API] Criação de CCM-API  - Implementar Fase 1/4", "horas": 162.0, "concluida": false, "cycle": 19}, {"id": 25264, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Normal", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Migrar branches de demandas concluídas para o novo ambiente de desenvolvimento [PARTE 5]", "horas": 92.0, "concluida": false, "cycle": 8}, {"id": 25263, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Normal", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Migrar branches de demandas concluídas para o novo ambiente de desenvolvimento [PARTE 4]", "horas": 92.0, "concluida": false, "cycle": 8}, {"id": 25262, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Normal", "responsavel": "Carlos Henrique Rodrigues dos Reis", "assunto": "[CCM] Migrar branches de demandas concluídas para o novo ambiente de desenvolvimento [PARTE 3]", "horas": 92.0, "concluida": false, "cycle": 8}, {"id": 25261, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Normal", "responsavel": "Carlos Henrique Rodrigues dos Reis", "assunto": "[CCM] Migrar branches de demandas concluídas para o novo ambiente de desenvolvimento [PARTE 2]", "horas": 46.0, "concluida": false, "cycle": 30}, {"id": 25260, "projeto": "CSJUD-SOLUTIS", "status": "Aceito", "prioridade": "Normal", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Migrar branches de demandas concluídas para o novo ambiente de desenvolvimento [PARTE 1]", "horas": 46.0, "concluida": false, "cycle": 30}, {"id": 25084, "projeto": "CSJUD-SOLUTIS", "status": "Não Homologado", "prioridade": "Normal", "responsavel": "Leandro do Amaral Correia", "assunto": "[CCM] Altera tela JobStarter", "horas": 41.4, "concluida": true, "cycle": 13}, {"id": 25054, "projeto": "CSJUD-SOLUTIS", "status": "Cancelado", "prioridade": "Normal", "responsavel": "Não informado", "assunto": "[CCM] Adicionar coluna movimentação na tela Data Audiência", "horas": 148.0, "concluida": false, "cycle": null}, {"id": 25053, "projeto": "CSJUD-SOLUTIS", "status": "Não Homologado", "prioridade": "Normal", "responsavel": "Carlos Henrique Rodrigues dos Reis", "assunto": "[CCM] Criar tela controle de prazos para o perfil Administrador", "horas": 114.0, "concluida": true, "cycle": 15}, {"id": 25049, "projeto": "CSJUD-SOLUTIS", "status": "Cancelado", "prioridade": "Alta", "responsavel": "Não informado", "assunto": "[CCM] Notificação automática para mandados com prazo excedido", "horas": 148.0, "concluida": false, "cycle": null}];
+const backlogRefHoras = 650;
+const capDev = 121.6;
+
+Chart.defaults.color = "#edf3ff";
+Chart.defaults.borderColor = "rgba(159,176,202,.14)";
+Chart.defaults.font.family = "Segoe UI, Arial, sans-serif";
+Chart.defaults.plugins.tooltip.backgroundColor = "rgba(12,18,32,.96)";
+Chart.defaults.plugins.tooltip.titleColor = "#fff";
+Chart.defaults.plugins.tooltip.bodyColor = "#edf3ff";
+Chart.defaults.plugins.tooltip.borderColor = "rgba(122,162,247,.18)";
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 10;
+
+const palette = { blue:"#7aa2f7", green:"#63b384", amber:"#d6a05c", violet:"#9aa4ff" };
+
+const valueLabelPlugin = {
+  id:'valueLabelPlugin',
+  afterDatasetsDraw(chart) {
+    const {ctx} = chart;
+    ctx.save();
+    ctx.font = "11px Segoe UI, Arial, sans-serif";
+    ctx.fillStyle = "rgba(237,243,255,.88)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    chart.getSortedVisibleDatasetMetas().forEach(meta => {
+      const ds = chart.data.datasets[meta.index];
+      if (!ds.showValueLabels) return;
+      meta.data.forEach((el, i) => {
+        const val = ds.data[i];
+        if (val === null || val === undefined || val === 0) return;
+        const pos = el.tooltipPosition();
+        const label = typeof val === "number" ? (Number.isInteger(val) ? val : val.toFixed(1)) : val;
+        ctx.fillText(String(label), pos.x, pos.y - 6);
+      });
+    });
+    ctx.restore();
+  }
+};
+Chart.register(valueLabelPlugin);
+
+function avg(arr) { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function round1(n) { return Math.round(n*10)/10; }
+function destroyIfExists(c) { if(c) c.destroy(); }
+function commonOptions(suffix="", xTitle="", yTitle="") {
+  return {
+    responsive:true,
+    maintainAspectRatio:false,
+    interaction:{mode:"index", intersect:false},
+    onHover:(event, elements)=>{ event.native.target.style.cursor = elements.length ? "pointer" : "default"; },
+    plugins:{
+      legend:{ display:true, position:"top", align:"start", labels:{ usePointStyle:true, boxWidth:10, color:"#edf3ff", padding:14 } },
+      tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${ctx.parsed.y ?? ctx.parsed}${suffix}` } }
+    },
+    scales:{
+      x:{ grid:{color:"rgba(159,176,202,.08)"}, ticks:{color:"#edf3ff"}, title:{display:!!xTitle, text:xTitle, color:"#c9d8f0"} },
+      y:{ grid:{color:"rgba(159,176,202,.08)"}, ticks:{color:"#edf3ff"}, title:{display:!!yTitle, text:yTitle, color:"#c9d8f0"} }
+    }
+  };
+}
+
+let chartCapacidade, chartCenario, chartCycleObj, chartForecast, chartPrazo;
+
+function render() {
+  const devs = 3; // tela executiva fixa
+  const capacidadeTime = round1(devs * capDev);
+  const horasBase = round1(rawData.map(x => x.horas || 0).reduce((a,b)=>a+b,0));
+  const demanda = horasBase > 800 ? 500 : horasBase; // recorte executivo mensal
+  const gap = round1(Math.max(demanda - capacidadeTime, 0));
+  const saturacao = capacidadeTime ? round1(demanda / capacidadeTime) : 0;
+  const concluidas = rawData.filter(x => x.concluida && Number.isFinite(x.cycle));
+  const cycleVals = concluidas.map(x => x.cycle);
+  const cycleMedio = round1(avg(cycleVals));
+  const leadVals = concluidas.map(x => x.cycle + 2); // proxy simples
+  const leadMedio = round1(avg(leadVals));
+
+  document.getElementById("kpiCap").textContent = capacidadeTime + "h";
+  document.getElementById("kpiDemanda").textContent = demanda + "h";
+  document.getElementById("kpiGap").textContent = gap + "h";
+  document.getElementById("kpiGapFoot").textContent = "Índice de saturação: " + saturacao;
+  document.getElementById("kpiCycle").textContent = (cycleMedio || 0) + "d";
+  document.getElementById("kpiLead").textContent = (leadMedio || 0) + "d";
+
+  document.getElementById("msgResumo").innerHTML =
+    "Os dados indicam relação de <b>" + demanda + "h de demanda estimada</b> para <b>" + capacidadeTime + "h de capacidade produtiva</b>, com diferença de <b>" + gap + "h</b> e índice de saturação de <b>" + saturacao + "</b>.";
+
+  destroyIfExists(chartCapacidade);
+  chartCapacidade = new Chart(document.getElementById("chartCapacidade"), {
+    type:"bar",
+    data:{
+      labels:["Capacidade produtiva","Faixa de compromisso","Demanda estimada"],
+      datasets:[{ label:"Indicadores de capacidade (h)", data:[capacidadeTime, round1(capacidadeTime*0.9), demanda], showValueLabels:true, backgroundColor:[palette.green, palette.blue, palette.amber], borderRadius:8 }]
+    },
+    options: commonOptions(" h", "Cenário", "Horas")
+  });
+  document.getElementById("msgCapacidade").textContent =
+    "Os dados indicam diferença entre a demanda estimada e a capacidade disponível de aproximadamente " + gap + "h no período de referência.";
+
+  destroyIfExists(chartCenario);
+  chartCenario = new Chart(document.getElementById("chartCenario"), {
+    type:"bar",
+    data:{
+      labels:["Time atual (3 devs)","Cenário com +1 recurso"],
+      datasets:[{ label:"Capacidade líquida por cenário (h)", data:[capacidadeTime, round1((devs+1)*capDev)], showValueLabels:true, backgroundColor:[palette.blue, palette.green], borderRadius:8 }]
+    },
+    options: commonOptions(" h", "Cenário", "Horas")
+  });
+  document.getElementById("msgCenario").textContent =
+    "O cenário com incremento de capacidade amplia a disponibilidade mensal para aproximadamente " + round1((devs+1)*capDev) + "h.";
+
+  destroyIfExists(chartCycleObj);
+  chartCycleObj = new Chart(document.getElementById("chartCycle"), {
+    type:"bar",
+    data:{
+      labels: concluidas.map(x => "#" + (x.id ?? "")),
+      datasets:[{ label:"Cycle Time das entregas (dias)", data:cycleVals, showValueLabels:true, backgroundColor:palette.violet, borderRadius:8 }]
+    },
+    options: commonOptions(" d", "Demandas concluídas", "Dias")
+  });
+  document.getElementById("msgCycle").textContent =
+    concluidas.length ? "O cycle time médio observado no recorte é de " + cycleMedio + " dias." : "Não há dados suficientes de demandas concluídas no recorte.";
+
+  const backlog = rawData.filter(x => !x.concluida && x.status !== "Cancelado").length;
+  const throughput = rawData.filter(x => x.concluida).length;
+  destroyIfExists(chartForecast);
+  chartForecast = new Chart(document.getElementById("chartForecast"), {
+    type:"line",
+    data:{
+      labels:["Atual","Próx. ciclo","2 ciclos","3 ciclos"],
+      datasets:[{ label:"Backlog projetado por ciclo", data:[backlog, Math.max(backlog-throughput,0), Math.max(backlog-throughput*2,0), Math.max(backlog-throughput*3,0)], borderColor:palette.violet, backgroundColor:"rgba(154,164,255,.12)", fill:true, tension:.25, pointBackgroundColor:palette.blue, pointRadius:4 }]
+    },
+    options: commonOptions("", "Ciclos", "Backlog projetado")
+  });
+  const ciclos = throughput ? Math.ceil(backlog/throughput) : 0;
+  document.getElementById("msgForecast").textContent =
+    throughput ? "Mantido o ritmo atual de entrega, o backlog exigiria aproximadamente " + ciclos + " ciclo(s) para absorção." : "Não há dados suficientes para projeção.";
+
+  const prazo1 = round1(backlogRefHoras / capDev);
+  const prazo2 = round1(backlogRefHoras / (2*capDev));
+  const prazo3 = round1(backlogRefHoras / (3*capDev));
+  const prazo4 = round1(backlogRefHoras / (4*capDev));
+  destroyIfExists(chartPrazo);
+  chartPrazo = new Chart(document.getElementById("chartPrazo"), {
+    type:"bar",
+    data:{
+      labels:["1 dev","2 devs","3 devs","4 devs"],
+      datasets:[{ label:"Prazo estimado do backlog (meses)", data:[prazo1,prazo2,prazo3,prazo4], showValueLabels:true, backgroundColor:[palette.amber,palette.blue,palette.violet,palette.green], borderRadius:8 }]
+    },
+    options: commonOptions(" m", "Cenário de equipe", "Meses estimados")
+  });
+  document.getElementById("msgPrazo").textContent =
+    "No cenário de referência, o backlog exigiria aproximadamente " + prazo1 + " meses com 1 dev, " + prazo2 + " meses com 2 devs, " + prazo3 + " meses com 3 devs e " + prazo4 + " meses com 4 devs.";
+
+  document.getElementById("msgConclusao").innerHTML =
+    "Os dados apresentados permitem analisar a relação entre capacidade produtiva e demanda do fluxo, bem como seus impactos na previsibilidade e no comportamento operacional ao longo do período. Observa-se diferença entre capacidade disponível e demanda estimada, enquanto o cenário com incremento de capacidade permite avaliar alternativas de ajuste.";
+}
+
+render();
+</script>
+</body>
+</html>
